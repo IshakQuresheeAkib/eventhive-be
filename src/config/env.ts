@@ -9,6 +9,8 @@ dotenv.config({
 const config = {
   port: Number(process.env.PORT),
   database_url_pooled: process.env.DATABASE_URL_POOLED,
+  jwt_secret: process.env.JWT_SECRET,
+  jwt_expires_in: process.env.JWT_EXPIRES_IN,
 };
 
 export default config;

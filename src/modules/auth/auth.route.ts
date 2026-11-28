@@ -4,11 +4,8 @@ import { userController } from "./auth.controller";
 
 const router = Router();
 
-router.post("/", userController.createUser);
-router.post("/", userController.getAllUsers);
-router.post("/:id", userController.getSingleUser);
-router.post("/:id", userController.updateUser);
-router.post("/:id", userController.deleteUser);
+router.post("/signup", userController.signup);
+router.post("/login", userController.login);
 
 
 export const userRoute = router;

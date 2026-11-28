@@ -1,69 +1,62 @@
-import type { Request, Response } from "express";
+import type { Request, RequestHandler, Response } from "express";
+import { authService } from "./auth.server";
+import { sendResponse } from "../../utils/sendResponse";
 
-const createUser = async (req: Request, res: Response) => {
+const signup : RequestHandler = async (req: Request, res: Response) => {
   try {
+    const result = await authService.signUp(req.body);
 
+    return sendResponse(res, 201, {
+      success: true,
+      message: "User registered successfully",
+      data: result,
+    });
   } catch (error: any) {
-    res.status(500).json({
+    if (error?.message === "Email already registered") {
+      return sendResponse(res, 409, {
+        success: false,
+        message: error?.message,
+        error,
+      });
+    }
+      return sendResponse(res, 400, {
+        success: false,
+        message: "Failed to create user",
+        error,
+      });
+  }
+};
+
+const login: RequestHandler = async (req: Request, res: Response) => {
+  try {
+    const { email : userEmail, password : userPassword } = req.body;
+
+    const result = await authService.login(userEmail, userPassword);
+
+    return sendResponse(res, 200, {
+      success: true,
+      message: "Login successful",
+      data: result,
+    });
+  } catch (error: any) {
+    console.log(error);
+    if (error?.message === "Invalid credentials!") {
+      return sendResponse(res, 401, {
+        success: false,
+        message: "Failed to create user",
+        error,
+      });
+    }
+    return sendResponse(res, 400, {
       success: false,
-      message: error.message || "Failed to create user",
-      error: error,
+      message: "Failed to create user",
+      error,
     });
   }
 };
 
-const getAllUsers = async (req: Request, res: Response) => {
-  try {
-
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: error.message || "Failed to get users list",
-      error: error,
-    });
-  }
-};
-
-const getSingleUser = async (req: Request, res: Response) => {
-  try {
-
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: error.message || "Failed to get user",
-      error: error,
-    });
-  }
-};
-
-const updateUser = async (req: Request, res: Response) => {
-  try {
-
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: error.message || "Failed to update user",
-      error: error,
-    });
-  }
-};
-
-const deleteUser = async (req: Request, res: Response) => {
-  try {
-    
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: error.message || "Failed to delete user",
-      error: error,
-    });
-  }
-};
 
 export const userController = {
-  createUser,
-  getAllUsers,
-  getSingleUser,
-  updateUser,
-  deleteUser,
+  signup,
+  login
 };
