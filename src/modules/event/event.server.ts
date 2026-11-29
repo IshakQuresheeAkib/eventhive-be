@@ -1,22 +1,78 @@
 import { pool } from "../../config/db";
-import { jwtHelper } from "../../utils/jwtHelper";
-import { passwordHelper } from "../../utils/passwordHelper";
 import type { Event } from "./event.interface";
 
-const createEvent = async (payload: Event) => { 
-
-  const { title, description, category, date, location, total_seats, price } =
-    payload;
+const createEvent = async (payload: Event) => {
+  const {
+    title,
+    description,
+    category,
+    date,
+    location,
+    total_seats,
+    available_seats,
+    price,
+    organizer_id,
+  } = payload;
 
   const result = await pool.query(
     `
-    INSERT INTO events (title, description, category, date, location, total_seats, price) VALUES ($1, $2, $3, $4, $5, $6, $7))
+    INSERT INTO events (title, description, category, date, location, total_seats, available_seats, price, organizer_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
     RETURNING *
     `,
-    [title, description, category, date, location, total_seats, price],
+    [
+      title,
+      description,
+      category,
+      date,
+      location,
+      total_seats,
+      available_seats,
+      price,
+      organizer_id,
+    ],
   );
-}
+  return result.rows[0];
+};
+
+const getAllEvents = async (search: string) => {
+  const sql = `SELECT * FROM events ${search ? "WHERE title ILIKE $1 OR description ILIKE $1" : ""} ORDER BY created_at DESC`;
+  const params = search ? [`%${search}%`] : [];
+  const result = await pool.query(sql, params);
+  return result.rows;
+};
+
+const getSingleEvent = async (id: string) => {
+  const result = await pool.query(
+    ` SELECT e.*, json_build_object('id', u.id, 'name', u.name, 'email', u.email) AS organizer
+      FROM events e
+      JOIN users u ON e.organizer_id = u.id
+      WHERE e.id = $1
+    `,
+    [id],
+  );
+  if (!result.rows[0]) throw new Error("Event not found");
+  return result.rows[0];
+};
+
+const updateEvent = async (id: string) => {
+  
+};
+
+const deleteEvent = async (id: string) => {
+  const result = await pool.query(
+    `
+    DELETE FROM events WHERE id=$1
+    `,
+    [id],
+  );
+
+  return result.rows[0];
+};
 
 export const eventServices = {
-  createEvent
-}
+  createEvent,
+  getAllEvents,
+  getSingleEvent,
+  updateEvent,
+  deleteEvent,
+};

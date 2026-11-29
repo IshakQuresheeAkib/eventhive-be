@@ -24,8 +24,6 @@ const signUp = async (payload: User) => {
     [name, email, hashPassword, role],
   );
 
-
-
   delete result.rows[0].password;
   return result.rows[0];
 };
@@ -53,14 +51,9 @@ const login = async (userEmail: string, userPassword: string) => {
     throw new Error("Invalid credentials!");
   }
 
-  const user = {
-    id,
-    name,
-    email,
-    role
-  };
+  const token = jwtHelper.generateToken({id, role});
 
-  const token = jwtHelper.generateToken(user);
+  const user = {id,name,email,role}
 
   return { token, user };
 };

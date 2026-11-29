@@ -5,5 +5,7 @@ export interface Event {
   date: string;
   location: string;
   total_seats: number;
+  available_seats: number;
   price: number;
+  organizer_id: 1 ;
 }

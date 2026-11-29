@@ -26,7 +26,43 @@ const createEvent = async (req: Request, res: Response) => {
   }
 }
 
+const getAllEvents = async (req: Request, res: Response) => {
+  try {
+    const result = await eventServices.getAllEvents(req.query.search as string);
+    return sendResponse(res, 201, {
+      success: true,
+      message: "Event retrieved successfully",
+      data: result,
+    });
+  } catch (error: any) {
+    return sendResponse(res, 400, {
+      success: false,
+      error,
+    });
+  }
+}
+
+const getSingleEvent = async (req: Request, res: Response) => {
+  try {
+    const result = await eventServices.getSingleEvent(
+      req.params.id as string,
+    );
+    return sendResponse(res, 201, {
+      success: true,
+      message: "Event retrieved successfully",
+      data: result,
+    });
+  } catch (error: any) {
+    return sendResponse(res, 400, {
+      success: false,
+      error,
+    });
+  }
+};
+
 
 export const eventController = {
-  createEvent
-}
+  createEvent,
+  getAllEvents,
+  getSingleEvent,
+};
