@@ -54,8 +54,46 @@ const getSingleEvent = async (id: string) => {
   return result.rows[0];
 };
 
-const updateEvent = async (id: string) => {
-  
+const updateEvent = async (payload: Event, id: string) => {
+
+  const {
+    title,
+    description,
+    category,
+    date,
+    location,
+    total_seats,
+    price,
+  } = payload;
+
+  const result = await pool.query(
+    `
+    UPDATE events
+    SET 
+    title = COALESCE( $1, title),
+    description = COALESCE($2, description),
+    category = COALESCE($3, category),
+    date = COALESCE($4, date),
+    location = COALESCE($5, location),
+    total_seats = COALESCE($6, total_seats),
+    price = COALESCE($7, price),
+    updated_at = NOW()
+    WHERE id=$8 RETURNING *
+    `,
+    [
+      title,
+      description,
+      category,
+      date,
+      location,
+      total_seats,
+      price,
+      id
+    ],
+  );
+
+  return result.rows[0]
+
 };
 
 const deleteEvent = async (id: string) => {

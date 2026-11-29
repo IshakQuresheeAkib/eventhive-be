@@ -10,17 +10,18 @@ const createEvent = async (req: Request, res: Response) => {
       message: "Event created successfully",
       data: result,
     });
-  } catch (error: any) {
-    if (error?.message === "Email already registered") {
+  } catch (error: unknown) {
+    if (
+      error instanceof Error &&
+      error.message === "Email already registered"
+    ) {
       return sendResponse(res, 409, {
         success: false,
-        message: error?.message,
         error,
       });
     }
     return sendResponse(res, 400, {
       success: false,
-      message: "Failed to create user",
       error,
     });
   }
@@ -29,12 +30,12 @@ const createEvent = async (req: Request, res: Response) => {
 const getAllEvents = async (req: Request, res: Response) => {
   try {
     const result = await eventServices.getAllEvents(req.query.search as string);
-    return sendResponse(res, 201, {
+    return sendResponse(res, 200, {
       success: true,
       message: "Event retrieved successfully",
       data: result,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return sendResponse(res, 400, {
       success: false,
       error,
@@ -47,12 +48,37 @@ const getSingleEvent = async (req: Request, res: Response) => {
     const result = await eventServices.getSingleEvent(
       req.params.id as string,
     );
-    return sendResponse(res, 201, {
+    return sendResponse(res, 200, {
       success: true,
       message: "Event retrieved successfully",
       data: result,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    return sendResponse(res, 404, {
+      success: false,
+      error,
+    });
+  }
+};
+
+const updateEvent = async (req: Request, res: Response) => {
+  try {
+    const result = await eventServices.updateEvent(req.body, req.params.id as string);
+    return sendResponse(res, 201, {
+      success: true,
+      message: "Event updated successfully",
+      data: result,
+    });
+  } catch (error: unknown) {
+    if (
+      error instanceof Error &&
+      error?.message === "Email already registered"
+    ) {
+      return sendResponse(res, 409, {
+        success: false,
+        error,
+      });
+    }
     return sendResponse(res, 400, {
       success: false,
       error,
@@ -61,8 +87,26 @@ const getSingleEvent = async (req: Request, res: Response) => {
 };
 
 
+const deleteEvent = async (req: Request, res: Response) => {
+  try {
+    const result = await eventServices.deleteEvent(req.params.id as string);
+    return sendResponse(res, 200, {
+      success: true,
+      message: "Event deleted successfully",
+      data: result,
+    });
+  } catch (error: unknown) {
+    return sendResponse(res, 400, {
+      success: false,
+      error,
+    });
+  }
+};
+
 export const eventController = {
   createEvent,
   getAllEvents,
   getSingleEvent,
+  updateEvent,
+  deleteEvent,
 };
