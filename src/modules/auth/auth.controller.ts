@@ -1,5 +1,5 @@
 import type { Request, RequestHandler, Response } from "express";
-import { authService } from "./auth.server";
+import { authService } from "./auth.service";
 import { sendResponse } from "../../utils/sendResponse";
 
 const signup : RequestHandler = async (req: Request, res: Response) => {
@@ -15,7 +15,6 @@ const signup : RequestHandler = async (req: Request, res: Response) => {
     if (error?.message === "Email already registered") {
       return sendResponse(res, 409, {
         success: false,
-        message: error?.message,
         error,
       });
     }

@@ -1,10 +1,22 @@
 import type { Request, RequestHandler, Response } from "express";
 import { sendResponse } from "../../utils/sendResponse";
-import { eventServices } from "./event.server";
+import { eventServices } from "./event.service";
 
-const createEvent = async (req: Request, res: Response) => { 
+const createEvent : RequestHandler = async (req, res) => { 
   try {
-    const result = await eventServices.createEvent(req.body);
+    if (!req.user) {
+      return sendResponse(res, 401, {
+        success: false,
+        message: "Unauthorized",
+      });
+    }
+    if (req.user.role !== "organizer") {
+      return sendResponse(res, 403, {
+        success: false,
+        message: "Only organizers can create events",
+      });
+    }
+    const result = await eventServices.createEvent(req.body, req.user.id);
     return sendResponse(res, 201, {
       success: true,
       message: "Event created successfully",

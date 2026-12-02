@@ -7,5 +7,4 @@ export interface Event {
   total_seats: number;
   available_seats: number;
   price: number;
-  organizer_id: 1 ;
 }

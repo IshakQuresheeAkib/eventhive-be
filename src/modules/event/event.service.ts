@@ -1,7 +1,7 @@
 import { pool } from "../../config/db";
 import type { Event } from "./event.interface";
 
-const createEvent = async (payload: Event) => {
+const createEvent = async (payload: Event, organizer_id: number) => {
   const {
     title,
     description,
@@ -10,8 +10,7 @@ const createEvent = async (payload: Event) => {
     location,
     total_seats,
     available_seats,
-    price,
-    organizer_id,
+    price
   } = payload;
 
   const result = await pool.query(
@@ -97,6 +96,16 @@ const updateEvent = async (payload: Event, id: string) => {
 };
 
 const deleteEvent = async (id: string) => {
+  // ponytail: non-transactional check; wrap in a transaction with row lock if concurrent booking race matters
+  const confirmedBookings = await pool.query(
+    `SELECT 1 FROM bookings WHERE event_id = $1 AND status = 'confirmed' LIMIT 1`,
+    [id],
+  );
+
+  if (confirmedBookings.rowCount) {
+    throw new Error("Cannot delete event with confirmed bookings");
+  }
+
   const result = await pool.query(
     `
     DELETE FROM events WHERE id=$1
