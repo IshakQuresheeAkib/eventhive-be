@@ -2,13 +2,13 @@
 
 ## Overview
 
-EventHive is a REST API on Express 5 and PostgreSQL that uses parameterized SQL queries in TypeScript to manage event listings and bookings for users. Seat locks prevent overselling. Accounts hold an attendee or organizer role inside signed JSON Web Tokens. Booking actions run inside transactions.
+EventHive is a REST API on Express 5 and PostgreSQL that uses SQL queries in TypeScript to manage event listings and bookings for users. It hold an attendee or organizer role inside signed JSON Web Tokens.
 
 ## Links
 
 | Item | Link |
 | :--- | :--- |
-| Live deployment URL | `[ADD LIVE DEPLOYMENT URL]` |
+| Live deployment URL | `[https://eventhive-5hx3.onrender.com/]` |
 | Interview video link | `[ADD INTERVIEW VIDEO LINK]` |
 | GitHub repository | https://github.com/IshakQuresheeAkib/eventhive-be |
 
@@ -34,12 +34,12 @@ Four variables configure the server process.
 
 ```env
 PORT=5000
-DATABASE_URL_POOLED=postgresql://user:password@host:5432/eventhive?sslmode=require
+DATABASE_URL=postgresql://user:password@host:5432/eventhive?sslmode=require
 JWT_SECRET=replace-with-a-long-random-secret
-JWT_EXPIRES_IN=1d
+JWT_EXPIRES_IN=7d
 ```
 
-Copy `.env.example` to `.env` (`jwtHelper.ts` currently signs tokens with a fixed `1d` lifetime).
+Copy `.env.example` to `.env`.
 
 ## Authentication and responses
 
@@ -52,11 +52,11 @@ All protected API endpoints inspect the `Authorization` header on each request a
 | `GET` | `/` | Public | None | `200` `{ message }` | `500` |
 | `POST` | `/api/v1/auth/signup` | Public | `name`, `email`, `password`, `role?` | `201` user without `password` | `400`, `409` |
 | `POST` | `/api/v1/auth/login` | Public | `email`, `password` | `200` `{ token, user }` | `400`, `401` |
-| `POST` | `/api/v1/events` | Organizer | `title`, `description`, `category`, `date`, `location`, `total_seats`, `available_seats`, `price` | `201` created event | `400`, `401`, `403` |
+| `POST` | `/api/v1/events` | Organizer | `title`, `description`, `category`, `date`, `location`, `total_seats`, `price` | `201` created event | `400`, `401`, `403` |
 | `GET` | `/api/v1/events` | Public | Optional `?search=` | `200` event list | `500` |
 | `GET` | `/api/v1/events/:id` | Public | Path `id` | `200` event with `organizer` | `400`, `404` |
 | `PATCH` | `/api/v1/events/:id` | Event owner | Path `id`, any event field | `200` updated event | `400`, `401`, `403`, `404` |
-| `DELETE` | `/api/v1/events/:id` | Event owner | Path `id` | `200` deleted event | `400`, `401`, `403`, `404` |
+| `DELETE` | `/api/v1/events/:id` | Event owner | Path `id` | `200` `data: null` | `400`, `401`, `403`, `404` |
 | `POST` | `/api/v1/bookings` | Authenticated | `event_id`, `tickets_booked` | `201` confirmed booking | `400`, `401`, `403`, `404` |
 | `GET` | `/api/v1/bookings` | Authenticated | None | `200` caller bookings | `401` |
 | `PATCH` | `/api/v1/bookings/:id/cancel` | Booking owner | Path `id` | `200` cancelled booking | `400`, `401`, `403`, `404`, `409` |
@@ -73,7 +73,7 @@ Send JSON payloads using these exact field names.
 { "email": "sarah@eventhive.com", "password": "securePassword123" }
 
 // POST /api/v1/events
-{ "title": "TypeScript Architecture", "description": "Modular TS patterns.", "category": "tech", "date": "2026-12-10T10:00:00.000Z", "location": "Dhaka Tech Hub", "total_seats": 50, "available_seats": 50, "price": 1500.00 }
+{ "title": "TypeScript Architecture", "description": "Modular TS patterns.", "category": "tech", "date": "2026-12-10T10:00:00.000Z", "location": "Dhaka Tech Hub", "total_seats": 50, "price": 1500.00 }
 
 // PATCH /api/v1/events/:id (at least one updatable field)
 { "title": "TypeScript Masterclass", "total_seats": 60 }
@@ -84,4 +84,4 @@ Send JSON payloads using these exact field names.
 
 ## Endpoint rules
 
-Creating an event reads `organizer_id` from `req.user.id`. When `total_seats` changes in an update, the server sets `available_seats` to `total_seats` minus confirmed tickets sold and returns `400` if negative. Confirmed bookings block event deletion. Booking creation locks the event row inside one transaction, blocks event owners and past dates, verifies available seats, and computes `total_price`. Cancelling a future booking restores seats inside one transaction.
+Creating an event reads `organizer_id` from `req.user.id` and initializes `available_seats` equal to `total_seats`. When `total_seats` changes in an update, the server sets `available_seats` to `total_seats` minus confirmed tickets sold and returns `400` if negative. Confirmed bookings block event deletion. Booking creation blocks event owners, past dates, and insufficient seats, and computes `total_price`. Cancelling a future booking restores seats to the event.

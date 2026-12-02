@@ -20,7 +20,7 @@ const createEvent: RequestHandler = async (req, res) => {
 const getAllEvents = async (req: Request, res: Response) => {
   const result = await eventServices.getAllEvents(req.query.search as string);
   return sendResponse(res, 200, {
-    message: "Event retrieved successfully",
+    message: "Events retrieved successfully",
     data: result,
   });
 };

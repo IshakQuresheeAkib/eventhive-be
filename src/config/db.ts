@@ -1,12 +1,12 @@
 import { Pool } from "pg";
 import config from "./env";
 
-if (!config.database_url_pooled) {
-  throw new Error("DATABASE_URL_POOLED is missing");
+if (!config.database_url) {
+  throw new Error("DATABASE_URL is missing");
 }
 
 export const pool = new Pool({
-  connectionString: config.database_url_pooled,
+  connectionString: config.database_url,
 });
 
 pool.on("error", (err) => {

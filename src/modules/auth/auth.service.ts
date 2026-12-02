@@ -5,7 +5,11 @@ import { passwordHelper } from "../../utils/passwordHelper";
 import type { User } from "./auth.interface";
 
 const signUp = async (payload: User) => {
-  const { name, email, password, role } = payload;
+  const { name, email, password, role } = payload ?? {};
+
+  if (role !== undefined && role !== "attendee" && role !== "organizer") {
+    throw new AppError(400, "Role must be attendee or organizer");
+  }
 
   const isUserExist = await pool.query(`
     SELECT * FROM users WHERE email=$1

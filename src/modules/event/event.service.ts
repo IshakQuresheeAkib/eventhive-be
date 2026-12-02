@@ -21,20 +21,11 @@ const assertEventOwner = async (
 };
 
 const createEvent = async (payload: Event, organizer_id: number) => {
-  const {
-    title,
-    description,
-    category,
-    date,
-    location,
-    total_seats,
-    available_seats,
-    price
-  } = payload;
+  const { title, description, category, date, location, total_seats, price } = payload;
 
   const result = await pool.query(
     `
-    INSERT INTO events (title, description, category, date, location, total_seats, available_seats, price, organizer_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    INSERT INTO events (title, description, category, date, location, total_seats, price, organizer_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
     RETURNING *
     `,
     [
@@ -44,7 +35,6 @@ const createEvent = async (payload: Event, organizer_id: number) => {
       date,
       location,
       total_seats,
-      available_seats,
       price,
       organizer_id,
     ],
@@ -98,7 +88,7 @@ const updateEvent = async (
   }
 
   let available_seats: number | undefined;
-  if (total_seats != null) {
+  if (total_seats !== undefined) {
     const soldResult = await pool.query(
       `SELECT COALESCE(SUM(tickets_booked), 0) AS sold FROM bookings WHERE event_id = $1 AND status = 'confirmed'`,
       [id],
@@ -152,11 +142,8 @@ const deleteEvent = async (id: string, organizerId: number) => {
     throw new AppError(400, "Cannot delete event with confirmed bookings");
   }
 
-  const result = await pool.query(
-    `DELETE FROM events WHERE id = $1 RETURNING *`,
-    [id],
-  );
-  return result.rows[0];
+  await pool.query(`DELETE FROM events WHERE id = $1`, [id]);
+  return null;
 };
 
 export const eventServices = {
