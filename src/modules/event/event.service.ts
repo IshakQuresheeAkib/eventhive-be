@@ -65,6 +65,18 @@ const updateEvent = async (payload: Event, id: string) => {
     price,
   } = payload;
 
+  let available_seats: number | undefined;
+  if (total_seats != null) {
+    const soldResult = await pool.query(
+      `SELECT COALESCE(SUM(tickets_booked), 0) AS sold FROM bookings WHERE event_id = $1 AND status = 'confirmed'`,
+      [id],
+    );
+    available_seats = total_seats - Number(soldResult.rows[0]?.sold ?? 0);
+    if (available_seats < 0) {
+      throw new Error("total_seats cannot be less than confirmed tickets sold");
+    }
+  }
+
   const result = await pool.query(
     `
     UPDATE events
@@ -75,9 +87,10 @@ const updateEvent = async (payload: Event, id: string) => {
     date = COALESCE($4, date),
     location = COALESCE($5, location),
     total_seats = COALESCE($6, total_seats),
-    price = COALESCE($7, price),
+    available_seats = COALESCE($7, available_seats),
+    price = COALESCE($8, price),
     updated_at = NOW()
-    WHERE id=$8 RETURNING *
+    WHERE id=$9 RETURNING *
     `,
     [
       title,
@@ -86,6 +99,7 @@ const updateEvent = async (payload: Event, id: string) => {
       date,
       location,
       total_seats,
+      available_seats,
       price,
       id
     ],
@@ -96,7 +110,6 @@ const updateEvent = async (payload: Event, id: string) => {
 };
 
 const deleteEvent = async (id: string) => {
-  // ponytail: non-transactional check; wrap in a transaction with row lock if concurrent booking race matters
   const confirmedBookings = await pool.query(
     `SELECT 1 FROM bookings WHERE event_id = $1 AND status = 'confirmed' LIMIT 1`,
     [id],
