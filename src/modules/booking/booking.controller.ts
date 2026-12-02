@@ -11,6 +11,12 @@ const createBooking: RequestHandler = async (req, res) => {
         message: "Unauthorized",
       });
     }
+    if (req.user.role === "organizer" || req.user.role === "attendee") {
+      return sendResponse(res, 403, {
+        success: false,
+        message: "Only organizers can create events",
+      });
+    }
 
     const result = await bookingServices.createBooking(req.body, req.user.id);
     return sendResponse(res, 201, {

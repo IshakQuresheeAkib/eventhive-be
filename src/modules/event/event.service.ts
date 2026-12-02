@@ -109,23 +109,31 @@ const updateEvent = async (payload: Event, id: string) => {
 
 };
 
-const deleteEvent = async (id: string) => {
+const deleteEvent = async (id: string, organizerId: number) => {
+  const eventResult = await pool.query(
+    `SELECT organizer_id FROM events WHERE id = $1`,
+    [id],
+  );
+  const event = eventResult.rows[0];
+  if (!event) {
+    throw new Error("Event not found");
+  }
+  if (event.organizer_id !== organizerId) {
+    throw new Error("Only the event organizer can delete this event");
+  }
+
   const confirmedBookings = await pool.query(
     `SELECT 1 FROM bookings WHERE event_id = $1 AND status = 'confirmed' LIMIT 1`,
     [id],
   );
-
   if (confirmedBookings.rowCount) {
     throw new Error("Cannot delete event with confirmed bookings");
   }
 
   const result = await pool.query(
-    `
-    DELETE FROM events WHERE id=$1
-    `,
+    `DELETE FROM events WHERE id = $1 RETURNING *`,
     [id],
   );
-
   return result.rows[0];
 };
 

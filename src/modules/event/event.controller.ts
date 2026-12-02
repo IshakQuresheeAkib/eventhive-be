@@ -101,7 +101,10 @@ const updateEvent = async (req: Request, res: Response) => {
 
 const deleteEvent = async (req: Request, res: Response) => {
   try {
-    const result = await eventServices.deleteEvent(req.params.id as string);
+    const result = await eventServices.deleteEvent(
+      req.params.id as string,
+      req.user.id,
+    );
     return sendResponse(res, 200, {
       success: true,
       message: "Event deleted successfully",
