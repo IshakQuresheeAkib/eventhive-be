@@ -1,17 +1,14 @@
-import type { Request, RequestHandler } from "express";
+import type { RequestHandler } from "express";
 import { AppError } from "../../utils/AppError";
 import { sendResponse } from "../../utils/sendResponse";
 import { bookingServices } from "./booking.service";
 
-const getAuthenticatedUserId = (req: Request): number => {
-  if ( !req.user) throw new AppError(401, "Unauthorized");
-  return req.user.id;
-};
-
 const createBooking: RequestHandler = async (req, res) => {
-  const userId = getAuthenticatedUserId(req);
+  if (!req.user) {
+    throw new AppError(401, "Unauthorized");
+  }
 
-  const result = await bookingServices.createBooking(req.body, userId);
+  const result = await bookingServices.createBooking(req.body, req.user.id);
   return sendResponse(res, 201, {
     message: "Tickets booked successfully",
     data: result,
@@ -19,9 +16,11 @@ const createBooking: RequestHandler = async (req, res) => {
 };
 
 const getUserBookings: RequestHandler = async (req, res) => {
-  const userId = getAuthenticatedUserId(req);
+  if (!req.user) {
+    throw new AppError(401, "Unauthorized");
+  }
 
-  const result = await bookingServices.getUserBookings(userId);
+  const result = await bookingServices.getUserBookings(req.user.id);
   return sendResponse(res, 200, {
     message: "Bookings retrieved successfully",
     data: result,
@@ -29,10 +28,14 @@ const getUserBookings: RequestHandler = async (req, res) => {
 };
 
 const cancelBooking: RequestHandler = async (req, res) => {
-  const userId = getAuthenticatedUserId(req);
-  const rawId = typeof req.params.id === "string" ? req.params.id : "";
+  if (!req.user) {
+    throw new AppError(401, "Unauthorized");
+  }
 
-  const result = await bookingServices.cancelBooking(rawId, userId);
+  const result = await bookingServices.cancelBooking(
+    req.params.id as string,
+    req.user.id,
+  );
   return sendResponse(res, 200, {
     message: "Booking cancelled successfully",
     data: result,
