@@ -1,4 +1,5 @@
 import { pool } from "../../config/db";
+import { AppError } from "../../utils/AppError";
 import { jwtHelper } from "../../utils/jwtHelper";
 import { passwordHelper } from "../../utils/passwordHelper";
 import type { User } from "./auth.interface";
@@ -11,7 +12,7 @@ const signUp = async (payload: User) => {
     `, [email])
 
   if (isUserExist.rowCount) {
-    throw new Error("Email already registered")
+    throw new AppError(409, "Email already registered");
   }
 
   const hashPassword = await passwordHelper.hashPassword(password);
@@ -29,6 +30,10 @@ const signUp = async (payload: User) => {
 };
 
 const login = async (userEmail: string, userPassword: string) => {
+  if (!userEmail || !userPassword) {
+    throw new AppError(400, "Email and password are required");
+  }
+
   const result = await pool.query(
     `
     SELECT * FROM users WHERE email=$1    
@@ -37,7 +42,7 @@ const login = async (userEmail: string, userPassword: string) => {
   );
 
   if (!result.rowCount) {
-    throw new Error("Invalid credentials!");
+    throw new AppError(401, "Invalid credentials!");
   }
 
   const { id, name, email, password, role } = result.rows[0];
@@ -48,7 +53,7 @@ const login = async (userEmail: string, userPassword: string) => {
   );
 
   if (!matchPassword) {
-    throw new Error("Invalid credentials!");
+    throw new AppError(401, "Invalid credentials!");
   }
 
   const token = jwtHelper.generateToken({id, role});

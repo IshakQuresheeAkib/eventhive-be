@@ -1,25 +1,23 @@
 import type { RequestHandler } from "express";
-import { sendResponse } from "../utils/sendResponse";
 import { jwtHelper } from "../utils/jwtHelper";
+import { AppError } from "../utils/AppError";
 import type { JwtPayload } from "jsonwebtoken";
 
-const verifyToken: RequestHandler = async (req, res, next) => { 
-  console.log("headers", req.headers);
-  const token = req.headers.authorization;
-  console.log("token", token);
+const verifyToken: RequestHandler = async (req, _res, next) => {
+  const rawToken = req.headers.authorization;
+  const token = rawToken?.startsWith("Bearer ")
+    ? rawToken.slice(7).trim()
+    : rawToken?.trim();
+
   if (!token) {
-    return sendResponse(res, 401, {
-      success: false,
-      message: "Unauthorized",
-    });
+    throw new AppError(401, "Unauthorized");
   }
-  const decoded = jwtHelper.verifyToken(token as string);
-  if (!decoded || (decoded as JwtPayload).role !== "organizer") {
-    return sendResponse(res, 401, {
-      success: false,
-      message: "Unauthorized",
-    });
+
+  const decoded = jwtHelper.verifyToken(token);
+  if (!decoded || typeof decoded === "string") {
+    throw new AppError(401, "Unauthorized");
   }
+
   req.user = decoded as JwtPayload;
   next();
 };

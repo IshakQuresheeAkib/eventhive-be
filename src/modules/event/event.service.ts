@@ -1,5 +1,24 @@
 import { pool } from "../../config/db";
+import { AppError } from "../../utils/AppError";
 import type { Event } from "./event.interface";
+
+const assertEventOwner = async (
+  id: string,
+  organizerId: number,
+  action: string,
+) => {
+  const eventResult = await pool.query(
+    `SELECT organizer_id FROM events WHERE id = $1`,
+    [id],
+  );
+  const event = eventResult.rows[0];
+  if (!event) {
+    throw new AppError(404, "Event not found");
+  }
+  if (event.organizer_id !== organizerId) {
+    throw new AppError(403, `Only the event organizer can ${action} this event`);
+  }
+};
 
 const createEvent = async (payload: Event, organizer_id: number) => {
   const {
@@ -49,11 +68,16 @@ const getSingleEvent = async (id: string) => {
     `,
     [id],
   );
-  if (!result.rows[0]) throw new Error("Event not found");
+  if (!result.rows[0]) throw new AppError(404, "Event not found");
   return result.rows[0];
 };
 
-const updateEvent = async (payload: Event, id: string) => {
+const updateEvent = async (
+  payload: Partial<Event>,
+  id: string,
+  organizerId: number,
+) => {
+  await assertEventOwner(id, organizerId, "update");
 
   const {
     title,
@@ -63,7 +87,15 @@ const updateEvent = async (payload: Event, id: string) => {
     location,
     total_seats,
     price,
-  } = payload;
+  } = payload ?? {};
+
+  if (
+    [title, description, category, date, location, total_seats, price].every(
+      (field) => field === undefined,
+    )
+  ) {
+    throw new AppError(400, "At least one updatable field is required");
+  }
 
   let available_seats: number | undefined;
   if (total_seats != null) {
@@ -73,7 +105,7 @@ const updateEvent = async (payload: Event, id: string) => {
     );
     available_seats = total_seats - Number(soldResult.rows[0]?.sold ?? 0);
     if (available_seats < 0) {
-      throw new Error("total_seats cannot be less than confirmed tickets sold");
+      throw new AppError(400, "total_seats cannot be less than confirmed tickets sold");
     }
   }
 
@@ -110,24 +142,14 @@ const updateEvent = async (payload: Event, id: string) => {
 };
 
 const deleteEvent = async (id: string, organizerId: number) => {
-  const eventResult = await pool.query(
-    `SELECT organizer_id FROM events WHERE id = $1`,
-    [id],
-  );
-  const event = eventResult.rows[0];
-  if (!event) {
-    throw new Error("Event not found");
-  }
-  if (event.organizer_id !== organizerId) {
-    throw new Error("Only the event organizer can delete this event");
-  }
+  await assertEventOwner(id, organizerId, "delete");
 
   const confirmedBookings = await pool.query(
     `SELECT 1 FROM bookings WHERE event_id = $1 AND status = 'confirmed' LIMIT 1`,
     [id],
   );
   if (confirmedBookings.rowCount) {
-    throw new Error("Cannot delete event with confirmed bookings");
+    throw new AppError(400, "Cannot delete event with confirmed bookings");
   }
 
   const result = await pool.query(
