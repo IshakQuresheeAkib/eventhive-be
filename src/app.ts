@@ -15,10 +15,11 @@ app.use("/api/v1/auth", userRoute);
 app.use("/api/v1/events", eventRoute);
 app.use("/api/v1/bookings", bookingRoute);
 
-// app.use(errorMiddleware);
 
 app.get("/", (req, res) => {
   res.send({ message: "Hello World!" });
 });
+
+app.use(errorMiddleware);
 
 export default app;
