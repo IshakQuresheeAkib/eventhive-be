@@ -8,8 +8,8 @@ EventHive is a REST API on Express 5 and PostgreSQL that uses SQL queries in Typ
 
 | Item | Link |
 | :--- | :--- |
-| Live deployment URL | `[https://eventhive-5hx3.onrender.com/]` |
-| Interview video link | `[ADD INTERVIEW VIDEO LINK]` |
+| Live deployment URL | `https://eventhive-5hx3.onrender.com/` |
+| Interview video link | `(https://drive.google.com/file/d/1fXmWB3c3eTJNfLv0Oof3OIwaSG5jUUqC/view?usp=drive_link)` |
 | GitHub repository | https://github.com/IshakQuresheeAkib/eventhive-be |
 
 Replace the placeholder links before submission.

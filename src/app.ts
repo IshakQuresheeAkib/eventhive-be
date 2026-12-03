@@ -8,20 +8,11 @@ import { bookingRoute } from "./modules/booking/booking.route";
 
 const app = express();
 
-const parsedOrigins = config.cors_origin
-  ?.split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
-
-const allowedOrigins =
-  !parsedOrigins || parsedOrigins.length === 0
-    ? "http://localhost:5000"
-    : parsedOrigins.length === 1
-      ? parsedOrigins[0]
-      : parsedOrigins;
+// ponytail: passes string[] to cors directly, so CORS_ORIGIN="*" is matched literally; unwrap "*" if wildcard needed
+const allowedOrigins = config.cors_origin?.split(",").map((o) => o.trim()).filter(Boolean);
 
 app.use(express.json());
-app.use(cors({ origin: allowedOrigins }));
+app.use(cors({ origin: allowedOrigins?.length ? allowedOrigins : "http://localhost:5000" }));
 
 
 app.use("/api/v1/auth", userRoute);
